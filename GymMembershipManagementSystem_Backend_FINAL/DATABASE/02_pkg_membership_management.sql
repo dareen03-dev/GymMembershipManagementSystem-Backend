@@ -1,0 +1,158 @@
+-- ============================================================================
+-- 02 - PACKAGE PKG_MEMBERSHIP_MANAGEMENT
+-- Gym Membership Management System (Apex Athletics) - Oracle 19c / 21c XE / 23ai Free
+-- Run as: GYM_ADMIN (connected to the pluggable database, e.g. XEPDB1 / FREEPDB1)
+-- Content: unchanged from the original GYM_ADMIN_tables_pkg.sql (package part).
+-- Requires: 01_create_tables.sql
+-- ============================================================================
+
+CREATE OR REPLACE PACKAGE PKG_MEMBERSHIP_MANAGEMENT AS
+
+    PROCEDURE CREATE_MEMBERSHIP(
+        P_REFERENCE_NUMBER IN VARCHAR2,
+        P_MEMBER_ID IN NUMBER,
+        P_PLAN_ID IN NUMBER,
+        P_START_DATE IN DATE,
+        P_STATUS IN VARCHAR2 DEFAULT 'Active',
+        P_END_DATE IN DATE DEFAULT NULL,
+        P_PRICE_PAID IN NUMBER DEFAULT NULL,
+        P_CURRENCY IN VARCHAR2 DEFAULT NULL
+    );
+
+    PROCEDURE UPDATE_MEMBERSHIP(
+        P_MEMBERSHIP_ID IN NUMBER,
+        P_PLAN_ID IN NUMBER,
+        P_START_DATE IN DATE,
+        P_END_DATE IN DATE DEFAULT NULL,
+        P_PRICE_PAID IN NUMBER DEFAULT NULL,
+        P_CURRENCY IN VARCHAR2 DEFAULT NULL
+    );
+
+END PKG_MEMBERSHIP_MANAGEMENT;
+/
+
+CREATE OR REPLACE PACKAGE BODY PKG_MEMBERSHIP_MANAGEMENT AS
+
+    PROCEDURE CREATE_MEMBERSHIP(
+        P_REFERENCE_NUMBER IN VARCHAR2,
+        P_MEMBER_ID IN NUMBER,
+        P_PLAN_ID IN NUMBER,
+        P_START_DATE IN DATE,
+        P_STATUS IN VARCHAR2 DEFAULT 'Active',
+        P_END_DATE IN DATE DEFAULT NULL,
+        P_PRICE_PAID IN NUMBER DEFAULT NULL,
+        P_CURRENCY IN VARCHAR2 DEFAULT NULL
+    )
+    IS
+        V_DURATION MEMBERSHIP_PLANS.DURATION_DAYS%TYPE;
+        V_PRICE MEMBERSHIP_PLANS.PRICE%TYPE;
+        V_PLAN_CURRENCY MEMBERSHIP_PLANS.CURRENCY%TYPE;
+    BEGIN
+        SELECT DURATION_DAYS, PRICE, CURRENCY
+        INTO V_DURATION, V_PRICE, V_PLAN_CURRENCY
+        FROM MEMBERSHIP_PLANS
+        WHERE PLAN_ID = P_PLAN_ID;
+
+        INSERT INTO MEMBERSHIPS (
+            REFERENCE_NUMBER,
+            MEMBER_ID,
+            PLAN_ID,
+            START_DATE,
+            END_DATE,
+            PRICE_PAID,
+            CURRENCY,
+            STATUS
+        )
+        VALUES (
+            P_REFERENCE_NUMBER,
+            P_MEMBER_ID,
+            P_PLAN_ID,
+            P_START_DATE,
+            NVL(P_END_DATE, P_START_DATE + V_DURATION),
+            CASE
+                WHEN P_PRICE_PAID IS NULL OR P_PRICE_PAID = 0
+                THEN V_PRICE
+                ELSE P_PRICE_PAID
+            END,
+            NVL(P_CURRENCY, V_PLAN_CURRENCY),
+            P_STATUS
+        );
+
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(-20010, 'Membership plan not found.');
+    END CREATE_MEMBERSHIP;
+
+
+    PROCEDURE UPDATE_MEMBERSHIP(
+        P_MEMBERSHIP_ID IN NUMBER,
+        P_PLAN_ID IN NUMBER,
+        P_START_DATE IN DATE,
+        P_END_DATE IN DATE DEFAULT NULL,
+        P_PRICE_PAID IN NUMBER DEFAULT NULL,
+        P_CURRENCY IN VARCHAR2 DEFAULT NULL
+    )
+    IS
+        V_DURATION MEMBERSHIP_PLANS.DURATION_DAYS%TYPE;
+        V_PRICE MEMBERSHIP_PLANS.PRICE%TYPE;
+        V_PLAN_CURRENCY MEMBERSHIP_PLANS.CURRENCY%TYPE;
+
+        V_OLD_PLAN_ID MEMBERSHIPS.PLAN_ID%TYPE;
+        V_OLD_START_DATE MEMBERSHIPS.START_DATE%TYPE;
+        V_OLD_END_DATE MEMBERSHIPS.END_DATE%TYPE;
+        V_OLD_PRICE MEMBERSHIPS.PRICE_PAID%TYPE;
+
+        V_END_DATE DATE;
+        V_PRICE_PAID NUMBER;
+    BEGIN
+        SELECT PLAN_ID, START_DATE, END_DATE, PRICE_PAID
+        INTO V_OLD_PLAN_ID, V_OLD_START_DATE, V_OLD_END_DATE, V_OLD_PRICE
+        FROM MEMBERSHIPS
+        WHERE MEMBERSHIP_ID = P_MEMBERSHIP_ID
+        FOR UPDATE;
+
+        SELECT DURATION_DAYS, PRICE, CURRENCY
+        INTO V_DURATION, V_PRICE, V_PLAN_CURRENCY
+        FROM MEMBERSHIP_PLANS
+        WHERE PLAN_ID = P_PLAN_ID;
+
+        V_END_DATE := P_END_DATE;
+
+        IF V_END_DATE IS NULL THEN
+            IF P_PLAN_ID <> V_OLD_PLAN_ID
+               OR P_START_DATE <> V_OLD_START_DATE THEN
+                V_END_DATE := P_START_DATE + V_DURATION;
+            ELSE
+                V_END_DATE := V_OLD_END_DATE;
+            END IF;
+        END IF;
+
+        V_PRICE_PAID := P_PRICE_PAID;
+
+        IF V_PRICE_PAID IS NULL THEN
+            IF P_PLAN_ID <> V_OLD_PLAN_ID THEN
+                V_PRICE_PAID := V_PRICE;
+            ELSE
+                V_PRICE_PAID := V_OLD_PRICE;
+            END IF;
+        END IF;
+
+        UPDATE MEMBERSHIPS
+        SET PLAN_ID = P_PLAN_ID,
+            START_DATE = P_START_DATE,
+            END_DATE = V_END_DATE,
+            PRICE_PAID = V_PRICE_PAID,
+            CURRENCY = NVL(P_CURRENCY, V_PLAN_CURRENCY),
+            UPDATED_AT = CURRENT_TIMESTAMP
+        WHERE MEMBERSHIP_ID = P_MEMBERSHIP_ID;
+
+    EXCEPTION
+        WHEN NO_DATA_FOUND THEN
+            RAISE_APPLICATION_ERROR(
+                -20011,
+                'Membership or membership plan not found.'
+            );
+    END UPDATE_MEMBERSHIP;
+
+END PKG_MEMBERSHIP_MANAGEMENT;
+/

@@ -1,0 +1,26 @@
+# Build output and IDE files
+[Bb]in/
+[Oo]bj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Local configuration that holds real passwords / secrets - NEVER commit these
+appsettings.Development.json
+appsettings.Local.json
+appsettings.Production.json
+*.secrets.json
+.env
+.env.*
+
+# Postman: exported environments that contain real passwords/tokens
+*.postman_environment.local.json
+
+# Packaging / OS noise
+*.zip
+Thumbs.db
+.DS_Store

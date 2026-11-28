@@ -1,0 +1,48 @@
+# Offline smoke test run - FIXED build (delivered source), 2026-11-28, sandbox without Oracle (database deliberately unreachable)
+# Command: JWT_SECRET=<random key> python3 run_offline_smoke_tests.py http://localhost:5099 --db-offline
+[PASS] OFF-01 Swagger JSON is served and lists 28 operations -> expected 200, got 200 (operations found: 28)
+[PASS] OFF-02.01 GET /api/dashboard/stats without token is rejected -> expected 401, got 401 
+[PASS] OFF-02.02 GET /api/members without token is rejected -> expected 401, got 401 
+[PASS] OFF-02.03 GET /api/memberships without token is rejected -> expected 401, got 401 
+[PASS] OFF-02.04 GET /api/bookings without token is rejected -> expected 401, got 401 
+[PASS] OFF-02.05 GET /api/auth/me without token is rejected -> expected 401, got 401 
+[PASS] OFF-02.06 POST /api/plans without token is rejected -> expected 401, got 401 
+[PASS] OFF-02.07 DELETE /api/plans/1 without token is rejected -> expected 401, got 401 
+[PASS] OFF-02.08 POST /api/trainers without token is rejected -> expected 401, got 401 
+[PASS] OFF-02.09 PUT /api/classes/1 without token is rejected -> expected 401, got 401 
+[PASS] OFF-02.10 PATCH /api/memberships/1/status without token is rejected -> expected 401, got 401 
+[PASS] OFF-02.11 POST /api/memberships/1/renew without token is rejected -> expected 401, got 401 
+[PASS] OFF-02.12 PATCH /api/bookings/1/status without token is rejected -> expected 401, got 401 
+[PASS] OFF-02.13 PUT /api/members/1 without token is rejected -> expected 401, got 401 
+[PASS] OFF-03 Malformed token is rejected -> expected 401, got 401 
+[PASS] OFF-04 Token signed with a different key is rejected -> expected 401, got 401 
+[PASS] OFF-05 Expired token is rejected -> expected 401, got 401 
+[PASS] OFF-06 Token with wrong issuer is rejected -> expected 401, got 401 
+[PASS] OFF-07 Login with empty body -> validation error -> expected 400, got 400 
+[PASS] OFF-08 Login without password -> validation error -> expected 400, got 400 
+[PASS] OFF-09 Create plan with price 0 -> 400 -> expected 400, got 400 
+[PASS] OFF-10 Create plan with invalid billing cycle -> 400 -> expected 400, got 400 
+[PASS] OFF-11 Create plan with Benefits > 1000 chars -> 400 (was ORA-12899 / HTTP 500 before the fix) -> expected 400, got 400 
+[PASS] OFF-12 Create plan without planName -> 400 -> expected 400, got 400 
+[PASS] OFF-13 Create class with invalid class type -> 400 -> expected 400, got 400 
+[PASS] OFF-14 Create class with invalid start time format -> 400 -> expected 400, got 400 
+[PASS] OFF-15 Create class with EndTime earlier than StartTime -> 400 -> expected 400, got 400 
+[PASS] OFF-16 Create class with capacity 0 -> 400 -> expected 400, got 400 
+[PASS] OFF-17 Create class without classDate (binds to 0001-01-01) -> 400 -> expected 400, got 400 
+[PASS] OFF-18 Create trainer with non-+962 phone -> 400 -> expected 400, got 400 
+[PASS] OFF-19 Create trainer with invalid email -> 400 -> expected 400, got 400 
+[PASS] OFF-20 Create trainer with negative experience -> 400 -> expected 400, got 400 
+[PASS] OFF-21 Membership status 'Frozen' is not allowed -> 400 -> expected 400, got 400 
+[PASS] OFF-22 Booking status 'Frozen' is not allowed -> 400 -> expected 400, got 400 
+[PASS] OFF-23 Register member with invalid phone -> 400 -> expected 400, got 400 
+[PASS] OFF-24 Register member with invalid gender -> 400 -> expected 400, got 400 
+[PASS] OFF-25 Register member with planId 0 -> 400 -> expected 400, got 400 
+[PASS] OFF-26 Register member without dateOfBirth (binds to 0001-01-01) -> 400 -> expected 400, got 400 
+[PASS] OFF-27 Create booking with invalid email -> 400 -> expected 400, got 400 
+[PASS] OFF-28 Membership lookup without parameters -> 400 -> expected 400, got 400 
+[PASS] OFF-DB-01 GET /api/plans with DB down -> 500 JSON, no stack trace / driver text -> expected 500, got 500 body={"success":false,"message":"A database error occurred while processing your request.","statusCode":500}
+[PASS] OFF-DB-02 GET /api/classes?scheduleDate=2030-01-01 with DB down -> 500 JSON, no stack trace / driver text -> expected 500, got 500 body={"success":false,"message":"A database error occurred while processing your request.","statusCode":500}
+[PASS] OFF-DB-03 GET /api/dashboard/stats with DB down -> 500 JSON, no stack trace / driver text -> expected 500, got 500 body={"success":false,"message":"A database error occurred while processing your request.","statusCode":500}
+[PASS] OFF-DB-04 Invalid scheduleDate -> 400 (rejected before the database is used) -> expected 400, got 400 
+
+Executed 44 tests: 44 PASS, 0 FAIL
